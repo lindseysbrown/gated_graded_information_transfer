@@ -67,7 +67,7 @@ def P_saccadeandpursuit(t): #position gating signal for saccade and pursuit vari
         i0 = 0 # initial position
     if (t>saccade_start) and (t<spursuit_start):#(t>780) and (t<1550):
         #rapid position sweep
-        saccade_end = saccade_start+10
+        saccade_end = saccade_start+20
         diff = (saccade_end - saccade_start)/10
         i0 = min(int(np.floor(t-saccade_start)/diff), 9) #need to account for extra time before pursuit
     elif (t>spursuit_start) and (t<spursuit_end): #(t>1550) and (t<2300):
