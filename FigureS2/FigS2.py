@@ -14,21 +14,20 @@ matplotlib.rc('font',**{'family':'sans-serif','sans-serif':['Arial']})
 matplotlib.rcParams.update({'font.size': 18})
 import matplotlib.pyplot as plt
 
-
 #parameters
-a = .1 #decay
-b = .02 #self excitation
+a = .014 #decay, 70 ms longer time constant
+b = .003 #self excitation
 c = a #excitation from other neurons in the same population, needs this relationship
 e = a-b #inhibition from neuron at same location in opposite population, needs this relationship
 f  = .2
 P0 = 40
 baseline = 10
 T = 300 #meets threshold
-externalI = 2.5 #signal above threshold that will set baseline for integrating around, with overlap I = 1
+externalI = .25 #signal above threshold that will set baseline for integrating around, with overlap I = 1
 
 motionon = 0
 
-neurons = 5 #fewer number of neurons in each population, equivalently larger response fields
+neurons = 10
 
 #set up connection matrix
 W = b*np.identity(neurons*2)
@@ -64,10 +63,10 @@ def P_pursuitonly(t): #position gating signal for pursuit only variant
     if t< pursuit_start: #1080:
         i0 = 0 #initial position
     elif t>pursuit_start and t<pursuit_end: #t>1080 and t<1890:
-        diff = (pursuit_end-pursuit_start)/neurons
+        diff = (pursuit_end-pursuit_start)/10
         i0 = int(np.floor((t-pursuit_start)/diff)) #int(np.floor((t-1080)/81))
     else:
-        i0 = neurons-1
+        i0 = 9
     pos[i0] = T+externalI
     return np.concatenate((pos, pos))
 
@@ -95,16 +94,16 @@ def I_pursuitonly(t, coh1, coh2): #motion pulses for pursuit only variant
 
 def P_saccadeandpursuit(t): #gating signal for saccade and pursuit variant
     pos = np.zeros((neurons, ))
-    if t<saccade_start:
+    if t<saccade_start:#t<780:
         i0 = 0 # initial position
-    if (t>saccade_start) and (t<spursuit_start):
+    if (t>saccade_start) and (t<spursuit_start):#(t>780) and (t<1550):
         #rapid position sweep
         saccade_end = saccade_start+10
-        diff = (saccade_end - saccade_start)/neurons
-        i0 = min(int(np.floor(t-saccade_start)/diff), neurons-1) #need to account for extra time before pursuit
-    elif (t>spursuit_start) and (t<spursuit_end): 
-        diff = (spursuit_end - spursuit_start)/neurons
-        i0 = neurons-1 - int(np.floor(t-spursuit_start)/diff)
+        diff = (saccade_end - saccade_start)/10
+        i0 = min(int(np.floor(t-saccade_start)/diff), 9) #need to account for extra time before pursuit
+    elif (t>spursuit_start) and (t<spursuit_end):
+        diff = (spursuit_end - spursuit_start)/10
+        i0 = 9 - int(np.floor(t-spursuit_start)/diff)
     else:
         i0 = 0
     pos[i0] = T+externalI
@@ -185,7 +184,7 @@ for c1 in cohs:
         cohs2 = [c for c in cohs if c<=0]
     else:
         cohs2 = [c for c in cohs]
-    sols = np.zeros((len(cohs2)*reps, 32301, neurons*2))
+    sols = np.zeros((len(cohs2)*reps, 32301, 20))
     for i, c2 in enumerate(cohs2):
         for r in range(reps):
             print('Pursuit'+str(r))
@@ -198,9 +197,10 @@ for c1 in cohs:
             sols[i*reps+r] = solpursuit
     
     leaderpursuit[c1] = np.mean(sols, axis = 0)[:, 0]
-    followerpursuit[c1] = np.sum(np.mean(sols, axis=0)[:, 1:neurons], axis = 1)
-    followerunsumpursuit[c1] = np.mean(sols, axis=0)[:, 1:neurons]
+    followerpursuit[c1] = np.sum(np.mean(sols, axis=0)[:, 1:10], axis = 1)
+    followerunsumpursuit[c1] = np.mean(sols, axis=0)[:, 1:10]
 
+    
 #simulations for saccade and pursuit variant    
 for c1 in cohs:
     if c1>0:
@@ -209,7 +209,7 @@ for c1 in cohs:
         cohs2 = [c for c in cohs if c<=0]
     else:
         cohs2 = [c for c in cohs]
-    sols = np.zeros((len(cohs2)*reps, 37801, neurons*2))
+    sols = np.zeros((len(cohs2)*reps, 37801, 20))
     for i, c2 in enumerate(cohs2):
         for r in range(reps):
             print('Saccade and Pursuit'+str(r))
@@ -222,13 +222,13 @@ for c1 in cohs:
             sols[i*reps+r] = solsp
 
     leadersp[c1] = np.mean(sols, axis = 0)[:, 0]
-    followersp[c1] = np.sum(np.mean(sols, axis=0)[:, 1:neurons], axis = 1)   
-    followerunsumsp[c1] = np.mean(sols, axis=0)[:, 1:neurons]
+    followersp[c1] = np.sum(np.mean(sols, axis=0)[:, 1:10], axis = 1)   
+    followerunsumsp[c1] = np.mean(sols, axis=0)[:, 1:10]
 
 
 
 colors = {-.64:'#0D8140', -.32:'#11B24D', -.16:'#52BA66', -.08:'#6DC497', -.04:'#A1D7C5', -0.0000000000001:'#D1E8C5', 0.0000000000001:'#FCF9CE', .04:'#FBF39C', .08:'#FEE681', .16:'#FFCC67', .32:'#F8991D', .64:'#ED1F24'}
-
+    
 #plots at each event point for pursuit task
 #P1 on
 plt.figure()
@@ -237,8 +237,8 @@ for c in cohs:
 plt.title('Pursuit Only Leaders')
 plt.xticks([1000, 3000, 5000], ['p1', '-', '-'])
 plt.xlim([500, 5000])
-plt.ylim([-1, 30])
-plt.savefig('Figures/Shortpursuit1-leaders-jitterFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mspursuit1-leaders-jitterFF.pdf')
 
 plt.figure()
 for c in cohs:
@@ -246,8 +246,8 @@ for c in cohs:
 plt.title('Pursuit Only Followers')
 plt.xticks([1000, 3000, 5000], ['p1', '-', '-'])
 plt.xlim([500, 5000])
-plt.ylim([-1, 30])
-plt.savefig('Figures/Shortpursuit1-followers-jitterFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mspursuit1-followers-jitterFF.pdf')
 
 #pursuit to T0
 plt.figure()
@@ -256,8 +256,8 @@ for c in cohs:
 plt.title('Pursuit Only Leaders')
 plt.xticks([8800, 10800, 12800], ['-', 'pursuit', '-'])
 plt.xlim([8300, 13300])
-plt.ylim([-1, 30])
-plt.savefig('Figures/Shortpursuit2-leaders-jitterFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mspursuit2-leaders-jitterFF.pdf')
 
 plt.figure()
 for c in cohs:
@@ -265,8 +265,8 @@ for c in cohs:
 plt.title('Pursuit Only Followers')
 plt.xticks([8800, 10800, 12800], ['-', 'pursuit', '-'])
 plt.xlim([8300, 13300])
-plt.ylim([-1, 30])
-plt.savefig('Figures/Shortpursuit2-followers-jitterFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mspursuit2-followers-jitterFF.pdf')
 
 #new fixation at T0
 plt.figure()
@@ -275,8 +275,8 @@ for c in cohs:
 plt.title('Pursuit Only Leaders')
 plt.xticks([14900, 16900, 18900, 20900, 22900], ['-', '-', 'fixation t0', '-', '-'])
 plt.xlim([14900, 22900])
-plt.ylim([-1, 30])
-plt.savefig('Figures/Shortpursuit3-leaders-jitterFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mspursuit3-leaders-jitterFF.pdf')
 
 plt.figure()
 for c in cohs:
@@ -284,8 +284,8 @@ for c in cohs:
 plt.title('Pursuit Only Followers')
 plt.xticks([14900, 16900, 18900, 20900, 22900], ['-', '-', 'fixation t0', '-', '-'])
 plt.xlim([14900, 22900])
-plt.ylim([-1, 30])
-plt.savefig('Figures/Shortpursuit3-followers-jitterFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mspursuit3-followers-jitterFF.pdf')
 
 #p2 on
 plt.figure()
@@ -294,8 +294,8 @@ for c in cohs:
 plt.title('Pursuit Only Leaders')
 plt.xticks([22500, 24500, 26500, 28500], ['-', 'p2 on', '-', '-'])
 plt.xlim([22500, 28500])
-plt.ylim([-1, 30])
-plt.savefig('Figures/Shortpursuit4-leaders-jitterFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mspursuit4-leaders-jitterFF.pdf')
 
 plt.figure()
 for c in cohs:
@@ -303,8 +303,8 @@ for c in cohs:
 plt.title('Pursuit Only Followers')
 plt.xticks([22500, 24500, 26500, 28500], ['-', 'p2 on', '-', '-'])
 plt.xlim([22500, 28500])
-plt.ylim([-1, 30])
-plt.savefig('Figures/Shortpursuit4-followers-jitterFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mspursuit4-followers-jitterFF.pdf')
 
 
 #plots at each event point for saccade pursuit task
@@ -315,8 +315,8 @@ for c in cohs:
 plt.title('Saccade and Pursuit Leaders')
 plt.xticks([1000, 3000, 5000], ['p1', '-', '-'])
 plt.xlim([500, 5000])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit1-leadersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit1-leadersFF.pdf')
 
 plt.figure()
 for c in cohs:
@@ -324,8 +324,8 @@ for c in cohs:
 plt.title('Saccade and Pursuit Followers')
 plt.xticks([1000, 3000, 5000], ['p1', '-', '-'])
 plt.xlim([500, 5000])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit1-followersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit1-followersFF.pdf')
 
 #saccade
 plt.figure()
@@ -334,8 +334,8 @@ for c in cohs:
 plt.title('Saccade and Pursuit Leaders')
 plt.xticks([5800, 7800, 9800], ['-', 'saccade', '-'])
 plt.xlim([5500, 10300])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit2-leadersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit2-leadersFF.pdf')
 
 plt.figure()
 for c in cohs:
@@ -343,8 +343,8 @@ for c in cohs:
 plt.title('Saccade and Pursuit Followers')
 plt.xticks([5800, 7800, 9800], ['-', 'saccade', '-'])
 plt.xlim([5500, 10300])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit2-followersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit2-followersFF.pdf')
 
 #pursuit
 plt.figure()
@@ -353,8 +353,8 @@ for c in cohs:
 plt.title('Saccade and Pursuit Leaders')
 plt.xticks([13500, 15500, 17500], ['-', 'pursuit', '-'])
 plt.xlim([12500, 18500])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit3-leadersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit3-leadersFF.pdf')
 
 plt.figure()
 for c in cohs:
@@ -362,8 +362,8 @@ for c in cohs:
 plt.title('Saccade and Pursuit Followers')
 plt.xticks([13500, 15500, 17500], ['-', 'pursuit', '-'])
 plt.xlim([12500, 18500])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit3-followersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit3-followersFF.pdf')
 
 #resumed fixation
 plt.figure()
@@ -372,8 +372,8 @@ for c in cohs:
 plt.title('Saccade and Pursuit Leaders')
 plt.xticks([19000, 21000, 23000, 25000, 27000], ['-', '-', 'resume fix', '-', '-'])
 plt.xlim([19000, 27000])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit4-leadersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit4-leadersFF.pdf')
 
 plt.figure()
 for c in cohs:
@@ -381,8 +381,8 @@ for c in cohs:
 plt.title('Saccade and Pursuit Followers')
 plt.xticks([19000, 21000, 23000, 25000, 27000], ['-', '-', 'resume fix', '-', '-'])
 plt.xlim([19000, 27000])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit4-followersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit4-followersFF.pdf')
 
 #P2 on
 plt.figure()
@@ -391,8 +391,8 @@ for c in cohs:
 plt.title('Saccade and Pursuit Leaders')
 plt.xticks([28000, 30000, 32000, 34000], ['-', 'p2', '-', '-'])
 plt.xlim([28000, 34000])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit5-leadersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit5-leadersFF.pdf')
 
 plt.figure()
 for c in cohs:
@@ -400,5 +400,5 @@ for c in cohs:
 plt.title('Saccade and Pursuit Followers')
 plt.xticks([28000, 30000, 32000, 34000], ['-', 'p2', '-', '-'])
 plt.xlim([28000, 34000])
-plt.ylim([-1, 22])
-plt.savefig('Figures/Shortsaccpursuit5-followersFF.pdf')
+plt.ylim([-1, 24])
+plt.savefig('Figures/70mssaccpursuit5-followersFF.pdf')
